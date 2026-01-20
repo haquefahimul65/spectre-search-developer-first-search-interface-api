@@ -85,6 +85,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       // 1. Check Distributed Cache
       const cached = await stub.getCachedResults(query, offsetParam);
       if (cached) {
+        console.log(`[CACHE] q=${query.slice(0,20)} offset=${offsetParam} got=${cached.length}`);
         return c.json({
           success: true,
           data: { results: cached.slice(0, count) },
@@ -97,30 +98,11 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
           }
         } satisfies ApiResponse<SearchResponse>);
       }
-      // 2. Orchestrated Multi-page Extraction
-      let allResults: SearchResult[] = [];
-      let currentOffset = offsetParam;
-      let consecutiveEmpty = 0;
-      // Standard Brave Search results per page ~20. Use steps of 20 for consistent coverage without overlaps/skips.
-      const PAGE_STEP = 20;
-      while (allResults.length < count && currentOffset < 400) {
-        // Randomized safety delays to avoid pattern detection (except first page)
-        if (currentOffset > offsetParam) {
-          await new Promise(r => setTimeout(r, 1500 + Math.random() * 2000));
-        }
-        const pageResults = await fetchBravePage(query, currentOffset);
-        if (pageResults.length === 0) {
-          consecutiveEmpty++;
-          if (consecutiveEmpty >= 2) break;
-        } else {
-          consecutiveEmpty = 0;
-        }
-        // Deduplicate against already fetched results in this session
-        const newUniqueResults = pageResults.filter(pr => !allResults.some(ar => ar.url === pr.url));
-        allResults = [...allResults, ...newUniqueResults];
-        currentOffset += PAGE_STEP;
-      }
+      // 2. Single page extraction at exact offset for fast Load More
+      const pageResults = await fetchBravePage(query, offsetParam);
+      const allResults = pageResults;
       const finalResults = allResults.slice(0, count);
+      console.log(`[SEARCH] q=${query.slice(0,20)} offset=${offsetParam} page=${pageResults.length} final=${finalResults.length}`);
       // 3. Update Distributed Cache (5-min TTL handled in DO)
       if (finalResults.length > 0) {
         await stub.setCachedResults(query, offsetParam, finalResults);

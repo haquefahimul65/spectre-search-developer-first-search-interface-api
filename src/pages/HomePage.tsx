@@ -25,6 +25,7 @@ export function HomePage() {
   const [results, setResults] = useState<SearchResult[]>([]);
   const [lastResponse, setLastResponse] = useState<ApiResponse<SearchResponse> | null>(null);
   const [offset, setOffset] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
   const performSearch = async (currentQuery: string, currentOffset: number, append = false) => {
     setIsLoading(true);
     try {
@@ -36,10 +37,15 @@ export function HomePage() {
         if (append) {
           setResults(prev => {
             const newUniqueResults = newResults.filter(nr => !prev.some(r => r.url === nr.url));
+            if (newUniqueResults.length === 0) {
+              setHasMore(false);
+              toast.info('Reached end of results');
+            }
             return [...prev, ...newUniqueResults];
           });
         } else {
           setResults(newResults);
+          setHasMore(true);
         }
         // Use logic consistent with worker offset increments
         setOffset(currentOffset + newResults.length);
@@ -47,8 +53,8 @@ export function HomePage() {
           toast.success('Retrieved from Cache', { duration: 1500 });
         }
       } else {
-        toast.error('Search engine returned an error', { 
-          description: data.error || 'The scraping attempt failed. Please try again in a moment.' 
+        toast.error('Search engine returned an error', {
+          description: data.error || 'The scraping attempt failed. Please try again in a moment.'
         });
       }
     } catch (err) {
@@ -61,6 +67,7 @@ export function HomePage() {
     e.preventDefault();
     if (!query.trim()) return;
     setOffset(0);
+    setHasMore(true);
     performSearch(query, 0, false);
   };
   const loadMore = () => {
@@ -155,7 +162,7 @@ export function HomePage() {
                 ) : (
                   <>
                     <SearchResults results={results} />
-                    {results.length < 1000 && (
+                    {hasMore && results.length < 1000 && (
                        <div className="flex flex-col items-center justify-center pt-8 gap-4">
                          <Button
                            variant="outline"
