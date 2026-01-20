@@ -96,21 +96,25 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       // 2. Orchestrated Multi-page Extraction
       let allResults: SearchResult[] = [];
       let currentOffset = offsetParam;
+      let consecutiveEmpty = 0;
       // Standard Brave Search results per page ~20. Use steps of 20 for consistent coverage without overlaps/skips.
       const PAGE_STEP = 20;
-      const pagesToFetch = Math.ceil(count / PAGE_STEP);
-      for (let i = 0; i < pagesToFetch; i++) {
+      while (allResults.length < count && currentOffset < 400) {
         // Randomized safety delays to avoid pattern detection (except first page)
-        if (i > 0) {
-          await new Promise(r => setTimeout(r, 400 + Math.random() * 800));
+        if (currentOffset > offsetParam) {
+          await new Promise(r => setTimeout(r, 1500 + Math.random() * 2000));
         }
         const pageResults = await fetchBravePage(query, currentOffset);
-        if (pageResults.length === 0) break;
+        if (pageResults.length === 0) {
+          consecutiveEmpty++;
+          if (consecutiveEmpty >= 2) break;
+        } else {
+          consecutiveEmpty = 0;
+        }
         // Deduplicate against already fetched results in this session
         const newUniqueResults = pageResults.filter(pr => !allResults.some(ar => ar.url === pr.url));
         allResults = [...allResults, ...newUniqueResults];
-        currentOffset += PAGE_STEP; 
-        if (allResults.length >= count) break;
+        currentOffset += PAGE_STEP;
       }
       const finalResults = allResults.slice(0, count);
       // 3. Update Distributed Cache (5-min TTL handled in DO)
