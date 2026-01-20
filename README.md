@@ -1,6 +1,6 @@
 # Cloudflare Workers React Starter
 
-[![[cloudflarebutton]]](https://deploy.workers.cloudflare.com/)
+[![[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/haquefahimul65/spectre-search-developer-first-search-interface-api)]](https://deploy.workers.cloudflare.com/)
 
 A production-ready full-stack starter template for Cloudflare Workers with a modern React frontend. Features Durable Objects for persistent state, Hono for API routing, Shadcn/UI components, Tailwind CSS, and TanStack Query for data fetching.
 
@@ -103,7 +103,7 @@ This builds the frontend, bundles the Worker, and deploys via Wrangler.
 
 **Custom Domain**: Update `wrangler.jsonc` with your settings and run `wrangler deploy`.
 
-[![[cloudflarebutton]]](https://deploy.workers.cloudflare.com/)
+[![[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/haquefahimul65/spectre-search-developer-first-search-interface-api)]](https://deploy.workers.cloudflare.com/)
 
 ## Environment Variables
 
