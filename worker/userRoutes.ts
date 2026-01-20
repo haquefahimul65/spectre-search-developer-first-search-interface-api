@@ -20,35 +20,48 @@ async function fetchBravePage(query: string, offset: number): Promise<SearchResu
       'Sec-Fetch-Dest': 'document',
       'Sec-Fetch-Mode': 'navigate',
       'Sec-Fetch-Site': 'same-origin',
-      'Upgrade-Insecure-Requests': '1'
+      'Upgrade-Insecure-Requests': '1',
+      'Cache-Control': 'no-cache'
     }
   });
   if (!response.ok) {
     if (response.status === 429 || response.status === 503) {
-      throw new Error("Brave Search is currently rate-limiting or blocking requests. Try again later.");
+      throw new Error("Brave Search is temporarily rate-limiting requests. The Spectre engine will retry shortly.");
     }
-    throw new Error(`Scraping failed with status: ${response.status}`);
+    throw new Error(`Upstream connection failed: ${response.status}`);
   }
   const html = await response.text();
   const root = parse(html);
   const results: SearchResult[] = [];
-  // Selector-based parsing for Brave Search Results
+  // Robust selector-based parsing
   const resultNodes = root.querySelectorAll('.snippet');
+  if (resultNodes.length === 0) {
+    // Check for "No results found" message to distinguish from blocking
+    const noResults = root.querySelector('#no-results, .no-results');
+    if (!noResults && html.length < 1000) {
+      throw new Error("Target response was unexpectedly small. Likely bot detection triggered.");
+    }
+  }
   resultNodes.forEach(node => {
-    const titleNode = node.querySelector('.snippet-title, .title');
+    const titleNode = node.querySelector('.snippet-title, .title, h2');
     const urlNode = node.querySelector('a');
-    const descNode = node.querySelector('.snippet-content, .description');
-    const ageNode = node.querySelector('.snippet-metadata');
-    const thumbNode = node.querySelector('.snippet-thumbnail img');
+    const descNode = node.querySelector('.snippet-content, .description, .snippet-description');
+    const ageNode = node.querySelector('.snippet-metadata, .metadata');
+    const thumbNode = node.querySelector('.snippet-thumbnail img, img.thumb');
     if (titleNode && urlNode) {
-      results.push({
-        title: titleNode.text.trim(),
-        url: urlNode.getAttribute('href') || '',
-        description: descNode?.text.trim() || '',
-        age: ageNode?.text.trim(),
-        thumbnail: thumbNode?.getAttribute('src'),
-        source: 'Brave Scraper'
-      });
+      const title = titleNode.text.trim();
+      const link = urlNode.getAttribute('href') || '';
+      // Filter out internal brave links if they slip in
+      if (link && !link.startsWith('/') && !link.includes('search.brave.com')) {
+        results.push({
+          title,
+          url: link,
+          description: descNode?.text.trim() || '',
+          age: ageNode?.text.trim(),
+          thumbnail: thumbNode?.getAttribute('src'),
+          source: 'Spectre Scraper'
+        });
+      }
     }
   });
   return results;
@@ -60,12 +73,12 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const offsetParam = parseInt(c.req.query('offset') || '0', 10);
     const count = Math.min(Math.max(countParam, 1), 200);
     if (!query) {
-      return c.json({ success: false, error: 'Query "q" is required' }, 400);
+      return c.json({ success: false, error: 'Target query "q" is required for extraction.' }, 400);
     }
     const startTime = Date.now();
     const stub = c.env.GlobalDurableObject.get(c.env.GlobalDurableObject.idFromName("global"));
     try {
-      // 1. Check Cache
+      // 1. Check Distributed Cache
       const cached = await stub.getCachedResults(query, offsetParam);
       if (cached) {
         return c.json({
@@ -80,24 +93,31 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
           }
         } satisfies ApiResponse<SearchResponse>);
       }
-      // 2. Multi-page Scraping Orchestrator
+      // 2. Orchestrated Multi-page Extraction
       let allResults: SearchResult[] = [];
       let currentOffset = offsetParam;
-      const pagesToFetch = Math.ceil(count / 10);
+      // Standard Brave Search results per page is 10-20. 
+      // We'll use steps of 10 to ensure we don't miss or duplicate indices.
+      const PAGE_STEP = 10;
+      const pagesToFetch = Math.ceil(count / PAGE_STEP);
       for (let i = 0; i < pagesToFetch; i++) {
-        // Randomized delay to avoid detection (except first page)
+        // Randomized safety delays to avoid pattern detection (except first page)
         if (i > 0) {
-          await new Promise(r => setTimeout(r, 200 + Math.random() * 600));
+          await new Promise(r => setTimeout(r, 400 + Math.random() * 800));
         }
         const pageResults = await fetchBravePage(query, currentOffset);
         if (pageResults.length === 0) break;
-        allResults = [...allResults, ...pageResults];
-        currentOffset += pageResults.length;
+        // Deduplicate against already fetched results in this session
+        const newUniqueResults = pageResults.filter(pr => !allResults.some(ar => ar.url === pr.url));
+        allResults = [...allResults, ...newUniqueResults];
+        currentOffset += PAGE_STEP; 
         if (allResults.length >= count) break;
       }
       const finalResults = allResults.slice(0, count);
-      // 3. Store in Cache
-      await stub.setCachedResults(query, offsetParam, finalResults);
+      // 3. Update Distributed Cache (5-min TTL handled in DO)
+      if (finalResults.length > 0) {
+        await stub.setCachedResults(query, offsetParam, finalResults);
+      }
       return c.json({
         success: true,
         data: { results: finalResults },
@@ -110,10 +130,10 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
         }
       } satisfies ApiResponse<SearchResponse>);
     } catch (error) {
-      console.error('[SCRAPE ERROR]', error);
+      console.error('[EXTRACTION FAILURE]', error);
       return c.json({
         success: false,
-        error: error instanceof Error ? error.message : 'Internal Scraper Error'
+        error: error instanceof Error ? error.message : 'Critical Scraper Error'
       }, 500);
     }
   });

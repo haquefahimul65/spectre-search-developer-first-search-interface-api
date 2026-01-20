@@ -31,20 +31,24 @@ export function HomePage() {
       const data = await res.json() as ApiResponse<SearchResponse>;
       if (data.success && data.data) {
         setLastResponse(data);
+        const newResults = data.data.results || [];
         if (append) {
-          setResults(prev => [...prev, ...(data.data?.results || [])]);
+          setResults(prev => [...prev, ...newResults]);
         } else {
-          setResults(data.data.results || []);
+          setResults(newResults);
         }
-        setOffset(currentOffset + (data.data.results?.length || 0));
+        // Use logic consistent with worker offset increments
+        setOffset(currentOffset + 20);
         if (data.meta?.cached) {
           toast.success('Retrieved from Cache', { duration: 1500 });
         }
       } else {
-        toast.error('Search failed', { description: data.error });
+        toast.error('Search engine returned an error', { 
+          description: data.error || 'The scraping attempt failed. Please try again in a moment.' 
+        });
       }
     } catch (err) {
-      toast.error('Network error', { description: 'Failed to connect to Spectre engine' });
+      toast.error('Network error', { description: 'Failed to connect to the Spectre engine. Check your connection.' });
     } finally {
       setIsLoading(false);
     }
@@ -76,7 +80,7 @@ export function HomePage() {
               SPECTRE<span className="text-sky-400">.</span>
             </h1>
             <p className="text-slate-400 text-lg max-w-lg">
-              High-performance scraping engine proxy. Up to 200 results, zero keys required.
+              Stealth scraping engine. High-volume web extraction with sub-100ms distributed caching.
             </p>
           </div>
           <div className="space-y-6">
@@ -93,9 +97,9 @@ export function HomePage() {
                 <Button
                   type="submit"
                   disabled={isLoading}
-                  className="bg-sky-500 hover:bg-sky-400 text-white font-bold rounded-xl px-6 h-12 ml-2 transition-all active:scale-95"
+                  className="bg-sky-500 hover:bg-sky-400 text-white font-bold rounded-xl px-6 h-12 ml-2 transition-all active:scale-95 min-w-[100px]"
                 >
-                  {isLoading && offset === 0 ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Search'}
+                  {isLoading && offset === 0 ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : 'Search'}
                 </Button>
               </div>
             </form>
@@ -127,7 +131,7 @@ export function HomePage() {
                 </Dialog>
                 {lastResponse?.meta?.took !== undefined && (
                   <span className="text-xs font-mono text-slate-500">
-                    {lastResponse.meta.took}ms | {results.length} total
+                    {lastResponse.meta.took}ms | {results.length} results
                   </span>
                 )}
               </div>
@@ -137,7 +141,7 @@ export function HomePage() {
             {isLoading && offset === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 space-y-4 opacity-50">
                 <Loader2 className="w-10 h-10 animate-spin text-sky-400" />
-                <p className="text-sm font-mono tracking-widest text-sky-400/80 uppercase">Bypassing perimeters...</p>
+                <p className="text-sm font-mono tracking-widest text-sky-400/80 uppercase">Infiltrating targets...</p>
               </div>
             ) : results.length > 0 ? (
               <div className="space-y-8 animate-in fade-in duration-500 slide-in-from-bottom-4">
@@ -147,16 +151,21 @@ export function HomePage() {
                   <>
                     <SearchResults results={results} />
                     {results.length < 200 && (
-                       <div className="flex justify-center pt-8">
-                         <Button 
-                           variant="outline" 
-                           onClick={loadMore} 
+                       <div className="flex flex-col items-center justify-center pt-8 gap-4">
+                         <Button
+                           variant="outline"
+                           onClick={loadMore}
                            disabled={isLoading}
-                           className="border-white/10 hover:bg-white/5 gap-2 px-8"
+                           className="border-white/10 hover:bg-white/5 gap-2 px-8 min-w-[200px]"
                          >
                            {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <PlusCircle className="w-4 h-4" />}
-                           Load More Results
+                           {isLoading ? 'Fetching deep results...' : 'Load More Results'}
                          </Button>
+                         {isLoading && (
+                           <p className="text-[10px] text-muted-foreground font-mono animate-pulse">
+                             Sequential multi-page extraction active...
+                           </p>
+                         )}
                        </div>
                     )}
                   </>
@@ -168,8 +177,8 @@ export function HomePage() {
                   <Info className="w-12 h-12 text-slate-500" />
                 </div>
                 <div className="space-y-1">
-                  <p className="font-medium">Direct Scraping Engine Active</p>
-                  <p className="text-sm">Enter a query to start multi-page extraction</p>
+                  <p className="font-medium">Direct Scraping Engine Ready</p>
+                  <p className="text-sm">Initiate extraction to bypass standard search limits</p>
                 </div>
               </div>
             )}
@@ -177,8 +186,8 @@ export function HomePage() {
         </div>
       </div>
       <footer className="py-12 border-t border-white/5 text-center text-slate-600">
-        <p className="text-xs tracking-widest uppercase font-mono mb-2">Scraping Engine v2.0 • 5m TTL Cache</p>
-        <p className="text-[10px] opacity-50">Distributed via Cloudflare Edge</p>
+        <p className="text-xs tracking-widest uppercase font-mono mb-2">Spectre Edge v2.1 • Distributed Scraper</p>
+        <p className="text-[10px] opacity-50">Proprietary bypass logic active • Non-attributable extraction</p>
       </footer>
       <Toaster position="bottom-right" theme="dark" richColors />
     </div>

@@ -14,6 +14,14 @@ export function SearchResults({ results }: SearchResultsProps) {
       </div>
     );
   }
+  const getHostname = (url: string) => {
+    try {
+      const parsed = new URL(url);
+      return parsed.hostname;
+    } catch (e) {
+      return url.length > 30 ? url.substring(0, 30) + '...' : url;
+    }
+  };
   return (
     <div className="space-y-4 w-full">
       {results.map((result, idx) => (
@@ -35,8 +43,8 @@ export function SearchResults({ results }: SearchResultsProps) {
             )}>
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-2 flex-1 min-w-0">
-                  <div className="flex items-center gap-3 text-xs text-sky-400 font-mono mb-1">
-                    <span className="truncate max-w-[250px]">{new URL(result.url).hostname}</span>
+                  <div className="flex items-center flex-wrap gap-2 text-xs text-sky-400 font-mono mb-1">
+                    <span className="truncate max-w-[200px] sm:max-w-[300px]">{getHostname(result.url)}</span>
                     <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
                     {result.source && (
                       <Badge variant="outline" className="text-[10px] h-4 px-1.5 border-white/10 text-slate-500 font-mono">
@@ -57,7 +65,7 @@ export function SearchResults({ results }: SearchResultsProps) {
                         {result.age}
                       </div>
                     )}
-                    {result.profile && (
+                    {result.profile?.name && (
                       <div className="flex items-center gap-1.5 text-xs text-muted-foreground/60">
                         <User className="w-3.5 h-3.5" />
                         {result.profile.name}
@@ -67,10 +75,10 @@ export function SearchResults({ results }: SearchResultsProps) {
                 </div>
                 {result.thumbnail ? (
                   <div className="hidden sm:block w-24 h-24 rounded-lg overflow-hidden border border-white/10 shrink-0 bg-slate-800">
-                    <img 
-                      src={result.thumbnail} 
-                      alt="" 
-                      className="w-full h-full object-cover" 
+                    <img
+                      src={result.thumbnail}
+                      alt=""
+                      className="w-full h-full object-cover"
                       loading="lazy"
                       onError={(e) => {
                         (e.target as HTMLImageElement).style.display = 'none';
