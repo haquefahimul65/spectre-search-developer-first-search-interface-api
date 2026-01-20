@@ -12,6 +12,9 @@ export interface ApiResponse<T = unknown> {
     query: string;
     took: number;
     isMock?: boolean;
+    offset?: number;
+    hasMore?: boolean;
+    cached?: boolean;
   };
 }
 export interface SearchResult {
@@ -20,6 +23,8 @@ export interface SearchResult {
   description: string;
   age?: string;
   thumbnail?: string;
+  source?: string;
+  isAd?: boolean;
   profile?: {
     name: string;
     url: string;
@@ -34,7 +39,6 @@ export interface SpectreError {
   code?: string;
   status: number;
 }
-// Internal mapping for Brave API response structure
 export interface BraveSearchResponse {
   web?: {
     results: Array<{
