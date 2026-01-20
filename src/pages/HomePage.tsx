@@ -28,7 +28,7 @@ export function HomePage() {
   const performSearch = async (currentQuery: string, currentOffset: number, append = false) => {
     setIsLoading(true);
     try {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(currentQuery)}&offset=${currentOffset}&count=200`);
+      const res = await fetch(`/api/search?q=${encodeURIComponent(currentQuery)}&offset=${currentOffset}&count=20`);
       const data = await res.json() as ApiResponse<SearchResponse>;
       if (data.success && data.data) {
         setLastResponse(data);
@@ -42,7 +42,7 @@ export function HomePage() {
           setResults(newResults);
         }
         // Use logic consistent with worker offset increments
-        setOffset(currentOffset + 200);
+        setOffset(currentOffset + newResults.length);
         if (data.meta?.cached) {
           toast.success('Retrieved from Cache', { duration: 1500 });
         }
