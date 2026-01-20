@@ -45,7 +45,7 @@ async function fetchBravePage(query: string, offset: number): Promise<SearchResu
   resultNodes.forEach(node => {
     const titleNode = node.querySelector('.snippet-title, .title, h2');
     const urlNode = node.querySelector('a');
-    const descNode = node.querySelector('.snippet-content, .description, .snippet-description');
+    const descNode = node.querySelector('.snippet-content, .description, .snippet-description, .md-snippet, .text-snippet, .snippet-body, p');
     const ageNode = node.querySelector('.snippet-metadata, .metadata');
     const thumbNode = node.querySelector('.snippet-thumbnail img, img.thumb');
     if (titleNode && urlNode) {
@@ -53,10 +53,14 @@ async function fetchBravePage(query: string, offset: number): Promise<SearchResu
       const link = urlNode.getAttribute('href') || '';
       // Filter out internal brave links if they slip in
       if (link && !link.startsWith('/') && !link.includes('search.brave.com')) {
+        const snippetText = node.textContent?.trim() || '';
+        const titleStart = snippetText.indexOf(title);
+        const potentialDesc = titleStart !== -1 ? snippetText.slice(titleStart + title.length).trim().replace(/^[•\-\u2013\u2014\u2022*]+/g, '').trim().slice(0, 400) : '';
+        const description = potentialDesc || (descNode?.text.trim() || '').slice(0, 400);
         results.push({
           title,
           url: link,
-          description: descNode?.text.trim() || '',
+          description,
           age: ageNode?.text.trim(),
           thumbnail: thumbNode?.getAttribute('src'),
           source: 'Spectre Scraper'

@@ -12,6 +12,7 @@ import { ApiDocs } from '@/components/ApiDocs';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -128,6 +129,7 @@ export function HomePage() {
                   <DialogContent className="max-w-2xl bg-[#0f172a] border-white/10 text-slate-200">
                     <DialogHeader>
                       <DialogTitle className="text-white">Spectre Scraping API</DialogTitle>
+                      <DialogDescription className="text-slate-400 text-sm">Learn how to integrate the Spectre scraping API endpoints with your applications.</DialogDescription>
                     </DialogHeader>
                     <ApiDocs />
                   </DialogContent>
