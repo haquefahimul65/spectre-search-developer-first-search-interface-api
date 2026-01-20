@@ -27,18 +27,21 @@ export function HomePage() {
   const performSearch = async (currentQuery: string, currentOffset: number, append = false) => {
     setIsLoading(true);
     try {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(currentQuery)}&offset=${currentOffset}&count=20`);
+      const res = await fetch(`/api/search?q=${encodeURIComponent(currentQuery)}&offset=${currentOffset}&count=200`);
       const data = await res.json() as ApiResponse<SearchResponse>;
       if (data.success && data.data) {
         setLastResponse(data);
         const newResults = data.data.results || [];
         if (append) {
-          setResults(prev => [...prev, ...newResults]);
+          setResults(prev => {
+            const newUniqueResults = newResults.filter(nr => !prev.some(r => r.url === nr.url));
+            return [...prev, ...newUniqueResults];
+          });
         } else {
           setResults(newResults);
         }
         // Use logic consistent with worker offset increments
-        setOffset(currentOffset + 20);
+        setOffset(currentOffset + 200);
         if (data.meta?.cached) {
           toast.success('Retrieved from Cache', { duration: 1500 });
         }
@@ -150,7 +153,7 @@ export function HomePage() {
                 ) : (
                   <>
                     <SearchResults results={results} />
-                    {results.length < 200 && (
+                    {results.length < 1000 && (
                        <div className="flex flex-col items-center justify-center pt-8 gap-4">
                          <Button
                            variant="outline"

@@ -96,9 +96,8 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       // 2. Orchestrated Multi-page Extraction
       let allResults: SearchResult[] = [];
       let currentOffset = offsetParam;
-      // Standard Brave Search results per page is 10-20. 
-      // We'll use steps of 10 to ensure we don't miss or duplicate indices.
-      const PAGE_STEP = 10;
+      // Standard Brave Search results per page ~20. Use steps of 20 for consistent coverage without overlaps/skips.
+      const PAGE_STEP = 20;
       const pagesToFetch = Math.ceil(count / PAGE_STEP);
       for (let i = 0; i < pagesToFetch; i++) {
         // Randomized safety delays to avoid pattern detection (except first page)
